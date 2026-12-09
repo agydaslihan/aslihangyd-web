@@ -81,6 +81,30 @@ const nextConfig: NextConfig = {
    */
   experimental: {
     viewTransition: true,
+
+    /**
+     * ─────────────────────────────────────────────────────────────────────
+     * ⚠️ SUNUCU EYLEMİ GÖVDE SINIRI — VARSAYILAN 1 MB VE YETMİYOR.
+     *
+     * Portföy başvurusundaki fotoğraf yükleme dosya başına 8 MB kabul
+     * ediyor (`lib/basvuru/izin.ts` → `AZAMI_DOSYA_BAYT`). Varsayılan
+     * sınırla o yükleme, kodumuz hiç çalışmadan Next katmanında
+     * reddedilirdi — ve hata mesajı "Body exceeded 1 MB limit" olurdu;
+     * kullanıcıya hiçbir şey söylemeyen, bizim de göremediğimiz bir arıza.
+     *
+     * ⚠️ 9 MB, 80 MB DEĞİL. Fotoğraflar TEK TEK yükleniyor: on dosyalık
+     * bir başvuruda on ayrı istek gidiyor, her biri ≤8 MB. On dosyayı tek
+     * gövdede almak 80 MB'lık bir tamponu canlı siteyle aynı 3,3 GB RAM'de
+     * tutmak demekti. Fazladan 1 MB, FormData zarfı ve alan adları için.
+     *
+     * ⚠️ BU SINIR BİR KORUMA DEĞİL, BİR TAVAN. Gerçek kapılar eylemde:
+     * imzalı bilet, hız sınırı, dosya başına ve başvuru başına bayt
+     * bütçesi, imzadan tür doğrulama.
+     * ─────────────────────────────────────────────────────────────────────
+     */
+    serverActions: {
+      bodySizeLimit: '9mb',
+    },
   },
 }
 

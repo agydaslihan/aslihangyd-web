@@ -84,6 +84,21 @@ function eylemDosyalari(dizin: string, biriktir: string[] = []): string[] {
 const HERKESE_ACIK = new Set([
   'app/(site)/iletisim/eylemler.ts',
   'app/(site)/danisman-ol/eylemler.ts',
+  /**
+   * ⚠️ BU DOSYA İKİ EYLEM TAŞIYOR VE İKİSİ DE HERKESE AÇIK.
+   *
+   * `portfoyBasvurusuGonder` dört katmanın hepsini taşıyor (bal küpü,
+   * hız sınırı, Turnstile, Zod). `basvuruFotografiYukle` ise Turnstile
+   * JETONU TAŞIMIYOR — taşıyamaz: jeton tek kullanımlık ve on dosya için
+   * on doğrulama gerekirdi. Onun yerine, Turnstile geçmiş gönderimden
+   * doğan İMZALI BİR BİLET istiyor (`lib/basvuru/izin.ts`). Zincir:
+   * Turnstile → bilet → yükleme.
+   *
+   * ⚠️ Yükleme eyleminde ayrıca hız sınırı, imzadan tür doğrulama, dosya
+   * ve toplam bayt bütçesi var; denetimleri `lib/basvuru/basvuru.test.ts`
+   * içinde.
+   */
+  'app/(site)/portfoye-ekle/eylemler.ts',
 ])
 
 /**

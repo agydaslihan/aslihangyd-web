@@ -128,9 +128,18 @@ export const ANASAYFA_BOLUMLERI: readonly AnaSayfaBolumu[] = [
     aciklama: 'Hesaplayıcı kartları.',
   },
   {
+    /**
+     * ⚠️ ANAHTAR `uc_yol` OLARAK KALDI, kart sayısı dörde çıkmasına
+     * rağmen. Anahtar panelde kayıtlı sıra listesinde duruyor;
+     * değiştirmek Aslıhan'ın kaydettiği sıradan bu satırı düşürüp bölümü
+     * listenin sonuna atardı (`anaSayfaSirasi` kuralı). Anahtar bir
+     * kimlik, bir sayı değil.
+     */
     anahtar: 'uc_yol',
-    ad: 'Üç yol ayrımı',
-    aciklama: 'Alıcı / satıcı / yatırımcı yönlendirmesi.',
+    ad: 'Yol ayrımı — niyet kartları',
+    aciklama:
+      'Yatırımcı / ev arayan / değerleme / mülk sahibi yönlendirmesi. Mülk sahibi kartı ' +
+      'yalnızca "Portföye ekle" bölümü açıkken görünür.',
   },
   {
     anahtar: 'cagri',

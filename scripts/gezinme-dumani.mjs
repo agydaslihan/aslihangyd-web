@@ -1182,6 +1182,8 @@ async function davranisTuru(wsAdresi, cerez) {
     konum: [ALIPASA.boylam, ALIPASA.enlem],
   })
   const ilanId = olusan.veri?.doc?.id ?? null
+  /** Portföy başvurusu turu bunu dolduruyor; temizlik `finally`de. */
+  let basvuruId = null
   if (ilanId === null) {
     return {
       etiket: 'panel davranışı',
@@ -1522,8 +1524,205 @@ async function davranisTuru(wsAdresi, cerez) {
         eksik: 0,
       })
     })
+
+    // ── 6. Portföy başvurusu — GERÇEK FORM GÖNDERİMİ ────────────────────
+    /**
+     * ⚠️ NEDEN BU TUR VAR.
+     *
+     * Bu form sitenin en hassas yazma yolu: anonim ziyaretçi hem kayıt
+     * açıyor hem sunucuya dosya yazıyor. Birim testleri kaynağa bakıyor —
+     * "Turnstile çağrılıyor", "Zod önce koşuyor". Hiçbiri FORMU
+     * DOLDURMUYOR. Zincirde bir halka koparsa (sunucu eylemi bağlanmamış,
+     * zorunlu alan şemayla uyuşmuyor, onay ekranı çizilmiyor) her şey
+     * yeşil kalır ve mülk sahibi başvurusu sessizce kaybolur.
+     *
+     * ⚠️ Turnstile CI'da yapılandırılmamış: anahtar yokken doğrulama
+     * atlanıyor ve form çalışıyor (`turnstile.ts` içindeki karar). Anahtar
+     * tanımlıysa bu tur kırılır — o da doğru davranış, çünkü o hâlde form
+     * gerçekten bir insan doğrulaması istiyor.
+     */
+    await sekmeyleCalis(async (sekme) => {
+      const hazir = await git(sekme, '/portfoye-ekle', `document.querySelector('form') !== null`)
+      if (!hazir) return void sorunlar.push('portföy başvurusu: sayfa açılmadı')
+
+      // ⚠️ Beklentiyi kuran uyarı GÖRÜNÜR olmalı — formdan önce.
+      const uyari = await sekme.deger(
+        `document.body.textContent.includes('Bu form bir ilan yayınlamaz')`,
+      )
+      if (uyari !== true) {
+        sorunlar.push('portföy başvurusu: "Bu form bir ilan yayınlamaz" uyarısı sayfada yok')
+      }
+
+      const basvuruAdi = `${DAVRANIS_ONEKI} Mulk Sahibi`
+
+      /**
+       * ⚠️ Mahalle seçimi İLK GERÇEK seçeneğe yapılıyor: boş değer
+       * "listede yok" demek ve o dalda ayrıca yer adı istiyor. Tur,
+       * sistemde mahalle varsa onu seçiyor; yoksa serbest metne düşüyor.
+       */
+      const mahalleSecildi = await sekme.deger(`(() => {
+        const l = [...document.querySelectorAll('label')].find((x) => x.textContent.trim().startsWith('Taşınmaz hangi mahallede'))
+        const s = l?.parentElement?.querySelector('select')
+        const secenek = s ? [...s.options].find((o) => o.value !== '') : null
+        if (!s || !secenek) return false
+        const ayarla = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(s), 'value').set
+        ayarla.call(s, secenek.value)
+        s.dispatchEvent(new Event('input', { bubbles: true }))
+        s.dispatchEvent(new Event('change', { bubbles: true }))
+        return true
+      })()`)
+
+      await degerVer(sekme, 'Ne yapmak istiyorsunuz', 'satilik')
+      if (mahalleSecildi !== true) {
+        bilgi.push('portföy başvurusu: kayıtlı mahalle yok, serbest metne düşüldü')
+        await degerVer(sekme, 'Yer adı', `${DAVRANIS_ONEKI} Mah`)
+      }
+
+      const adSecici = await sekme.deger(`(() => {
+        const l = [...document.querySelectorAll('label')].find((x) => x.textContent.trim().startsWith('Adınız'))
+        const i = l?.parentElement?.querySelector('input')
+        if (i && !i.id) i.id = 'duman-ad'
+        return i ? '#' + i.id : null
+      })()`)
+      if (!adSecici || !(await klavyeyleYaz(sekme, adSecici, basvuruAdi))) {
+        return void sorunlar.push('portföy başvurusu: ad kutusuna yazılamadı')
+      }
+
+      await degerVer(sekme, 'Telefon', '0532 123 45 67')
+
+      /**
+       * ⚠️ KVKK onayı GERÇEK TIKLAMAYLA işaretleniyor. `checked = true`
+       * atamak React'in olay yolunu atlıyor ve formun o kutuyu hiç
+       * görmediği bir durum üretebiliyordu.
+       */
+      const onayTiklandi = await sekme.deger(
+        `(() => { const k = document.querySelector('input[name="kvkkOnay"]'); if (!k) return false; k.click(); return k.checked })()`,
+      )
+      if (onayTiklandi !== true) {
+        return void sorunlar.push('portföy başvurusu: KVKK onay kutusu işaretlenemedi')
+      }
+
+      await sekme.deger(`document.querySelector('form button[type="submit"]')?.click()`)
+
+      const onay = await sekme.kosulBekle(
+        `document.body.textContent.includes('Başvurunuz alındı')`,
+        15000,
+      )
+      if (!onay) {
+        const govde = await sekme.deger(`document.body.textContent.slice(0, 600)`)
+        return void sorunlar.push(
+          `portföy başvurusu: onay ekranı gelmedi. Sayfa: ${String(govde).replace(/\s+/g, ' ').slice(0, 300)}`,
+        )
+      }
+
+      // ⚠️ Ekranda "alındı" yazması yetmez; KAYIT gerçekten oluşmalı.
+      const kayit = await api(
+        `/api/portfoy-basvurulari?where[adSoyad][equals]=${encodeURIComponent(basvuruAdi)}&limit=1&depth=0`,
+      )
+      const belge = kayit.veri?.docs?.[0] ?? null
+      if (belge === null) {
+        sorunlar.push('portföy başvurusu: onay ekranı geldi ama KAYIT oluşmadı')
+      } else {
+        basvuruId = belge.id
+        if (belge.durum !== 'yeni') {
+          sorunlar.push(`portföy başvurusu: durum "${belge.durum}" — "yeni" beklenirdi`)
+        }
+        if (belge.kvkkOnay !== true || !belge.saklamaBitis) {
+          sorunlar.push('portföy başvurusu: KVKK onayı ya da saklama bitişi yazılmamış')
+        }
+      }
+
+      kontrastDenetle('basvuru/onay', await temadaOlc(sekme, `o.metin('.text-metin-2')`))
+    })
+
+    // ── 7. KARANTİNA — oturumsuz erişim ENGELLİ mi? ─────────────────────
+    /**
+     * ⚠️ BU TURUN TAMAMI TEK BİR İDDİA İÇİN VAR: karantinadaki dosya
+     * oturumsuz İNDİRİLEMEZ.
+     *
+     * Koleksiyonun `read: kimseOkuyamaz` olduğu kaynaktan denetleniyor
+     * ama o, Payload'ın dosya ucunun o kuralı GERÇEKTEN uyguladığını
+     * kanıtlamıyor. Kural uygulanmazsa mülk sahibinin evinin içini
+     * gösteren fotoğraf, tahmin edilebilir bir adreste herkese açık olur
+     * — bu işin en pahalı hatası.
+     *
+     * Kaynağa bakan bir test bunu asla göremez; Payload sürümü
+     * davranışını değiştirse de yeşil kalır.
+     */
+    if (basvuruId !== null) {
+      const pikselJpeg = Buffer.from(
+        '/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0a' +
+          'HBwcJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAQAAAAAA' +
+          'AAAAAAAAAAAAAAb/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/a' +
+          'AAwDAQACEQMRAD8AmAA//9k=',
+        'base64',
+      )
+
+      const govde = new FormData()
+      govde.set(
+        '_payload',
+        JSON.stringify({ basvuru: basvuruId, durum: 'karantina', gonderilenAd: 'duman.jpg' }),
+      )
+      govde.set('file', new Blob([pikselJpeg], { type: 'image/jpeg' }), 'duman-karantina.jpg')
+
+      const yukleme = await fetch(`${TABAN}/api/basvuru-gorselleri`, {
+        method: 'POST',
+        headers: { cookie: cerez },
+        body: govde,
+      })
+      const yuklenen = await yukleme.json().catch(() => null)
+      const dosyaAdi = yuklenen?.doc?.filename ?? null
+
+      if (dosyaAdi === null) {
+        sorunlar.push(
+          `karantina: deneme dosyası yüklenemedi (HTTP ${yukleme.status}) — erişim iddiası denenemedi`,
+        )
+      } else {
+        const adres = `${TABAN}/api/basvuru-gorselleri/file/${encodeURIComponent(dosyaAdi)}`
+
+        // 1) Oturumlu istek dosyayı ALMALI (aksi hâlde panel önizlemesi kırık).
+        const oturumlu = await fetch(adres, { headers: { cookie: cerez } })
+        if (!oturumlu.ok) {
+          sorunlar.push(`karantina: oturumlu istek dosyayı alamadı (HTTP ${oturumlu.status})`)
+        }
+
+        // 2) Oturumsuz istek ALMAMALI — asıl iddia.
+        const oturumsuz = await fetch(adres)
+        if (oturumsuz.ok) {
+          sorunlar.push(
+            `⚠️ KARANTİNA AÇIK: oturumsuz istek dosyayı HTTP ${oturumsuz.status} ile aldı. ` +
+              'Başvuru fotoğrafları internete açık.',
+          )
+        } else {
+          bilgi.push(`karantina: oturumsuz erişim engellendi (HTTP ${oturumsuz.status})`)
+        }
+
+        // 3) Koleksiyon listesi de oturumsuz okunmamalı.
+        const liste = await fetch(`${TABAN}/api/basvuru-gorselleri?limit=1`)
+        if (liste.ok) {
+          const govdeListe = await liste.json().catch(() => null)
+          if ((govdeListe?.docs?.length ?? 0) > 0) {
+            sorunlar.push('⚠️ KARANTİNA AÇIK: koleksiyon listesi oturumsuz okunabiliyor.')
+          }
+        }
+      }
+    }
   } finally {
     await api(`/api/ilanlar/${ilanId}`, 'DELETE')
+    /**
+     * ⚠️ Başvuru silinince fotoğrafları da gidiyor — koleksiyonun
+     * `beforeDelete` kancası. Bu temizlik aynı zamanda o kancanın
+     * ÇALIŞTIĞININ kanıtı: kanca olmasaydı `basvuru_id` sütunu NOT NULL
+     * olduğu için silme veritabanı hatasıyla düşerdi.
+     */
+    if (basvuruId !== null) {
+      const silme = await api(`/api/portfoy-basvurulari/${basvuruId}`, 'DELETE')
+      if (silme.durum >= 400) {
+        sorunlar.push(
+          `başvuru silinemedi (HTTP ${silme.durum}) — fotoğraf temizleme kancası çalışmıyor olabilir`,
+        )
+      }
+    }
     if (geciciMahalle !== null) await api(`/api/mahalleler/${geciciMahalle}`, 'DELETE')
   }
 

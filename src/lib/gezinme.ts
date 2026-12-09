@@ -96,6 +96,28 @@ const PORTFOY_MEGA: readonly MegaOge[] = [
     aciklama: 'Yayınlanmayan taşınmazlar — erişim talebiyle',
     bolum: 'gizli_portfoy',
   },
+  {
+    /**
+     * ─────────────────────────────────────────────────────────────────────
+     * ⚠️ ÜST MENÜYE DEĞİL BU MEGA MENÜYE EKLENDİ — iki gerekçe.
+     *
+     * 1. Üst menü sekiz başlık taşıyor; dokuzuncusu masaüstünde sığmıyor
+     *    ve mobilde listeyi uzatıyor. Bu depoda aynı karar bir kez daha
+     *    verilmiş: "Değerleme menüden çıktı… iki kez listelemek butonun
+     *    vurgusunu düşürürdü."
+     * 2. Anlamsal yeri burası: bölümün adı Portföy, yapılan iş portföye
+     *    EKLEMEK. Mülk sahibi portföye bakarken "benim evim de burada
+     *    olabilir" diye düşünüyor — bağlantının bulunacağı yer orası.
+     *
+     * ⚠️ Başlıktaki altın CTA'ya DOKUNULMADI. İkinci bir dolu adaçayı
+     * buton, birincinin vurgusunu yarıya indirirdi.
+     * ─────────────────────────────────────────────────────────────────────
+     */
+    ad: 'Mülkünüzü portföye ekleyin',
+    adres: '/portfoye-ekle',
+    aciklama: 'Satmak ya da kiraya vermek istediğiniz taşınmazı bize sunun',
+    bolum: 'portfoye_ekle',
+  },
 ]
 
 /**

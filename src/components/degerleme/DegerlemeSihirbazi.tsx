@@ -195,6 +195,18 @@ export function DegerlemeSihirbazi({
             sonuc={sonuc.veri}
             mahalle={secilenMahalle}
             whatsapp={whatsapp}
+            /**
+             * ⚠️ KÖPRÜ ADRESİ SONUÇ DEĞİL GİRDİ TAŞIYOR — rapor
+             * adresindeki kuralın aynısı (CLAUDE.md "Raporlar"). Tahmini
+             * değeri adres çubuğuna yazmak, düzenlenebilir bir sayıyı
+             * başvuru formuna sokmak olurdu.
+             */
+            basvuruBaglantisi={raporAdresi('/portfoye-ekle', {
+              mahalle: mahalleSlug,
+              m2: sayiyaCevir(m2),
+              kat: kat || null,
+              yas: sayiyaCevir(binaYasi),
+            })}
             raporBaglantisi={raporAdresi('/rapor/degerleme', {
               mahalle: mahalleSlug,
               m2: sayiyaCevir(m2),
@@ -220,11 +232,13 @@ function SonucEkrani({
   mahalle,
   whatsapp,
   raporBaglantisi,
+  basvuruBaglantisi,
 }: {
   sonuc: Extract<ReturnType<typeof degerlemeYap>, { durum: 'hesaplandi' }>['veri']
   mahalle: MahalleSecenegi | null
   whatsapp: string | null
   raporBaglantisi: string
+  basvuruBaglantisi: string
 }) {
   const guvenTonlari = {
     yuksek: 'basari',
@@ -333,6 +347,16 @@ function SonucEkrani({
           <Buton href={`/iletisim?tip=degerleme${mahalle ? `&mahalle=${mahalle.slug}` : ''}`}>
             Gerçek değerleme isteyin
             <OkIkon width={16} height={16} />
+          </Buton>
+          {/*
+            ⚠️ İKİ AKIŞ AYRI, AMA KÖPRÜ VAR — ve köprü VERİ TAŞIYOR.
+            Buraya kadar gelen ziyaretçi mahalleyi, m²'yi, katı ve bina
+            yaşını zaten yazdı. Köprü bu değerleri taşımasaydı hepsini
+            ikinci kez yazması gerekir ve tam da karar verdiği noktada
+            düşerdi.
+          */}
+          <Buton href={basvuruBaglantisi} gorunum="ikincil">
+            Bu mülkü portföye sunun
           </Buton>
           {whatsapp ? (
             <Buton href={whatsapp} dis gorunum="ikincil">
