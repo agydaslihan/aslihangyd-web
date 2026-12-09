@@ -5,6 +5,8 @@ import { headers } from 'next/headers'
 import config from '@payload-config'
 import { getPayload } from 'payload'
 
+import { IMZA_BAYTI, imzadanTur, kabulEdilirMi, redGerekcesi } from './imzaTur'
+
 /**
  * Görsel yükleme eylemleri — SİHİRBAZIN VE İLAN DÜZENLEME EKRANININ ORTAK YOLU.
  *
@@ -45,8 +47,28 @@ export interface YuklemeSonucu {
   genelHata?: string
 }
 
-/** Kabul edilen türler — koleksiyonun kendi süzgeciyle aynı sınıf. */
-const KABUL = ['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/heic', 'image/heif']
+/**
+ * ⚠️ TÜR LİSTESİ KALDIRILDI — ARTIK İÇERİĞE BAKILIYOR.
+ *
+ * Eski hâl `dosya.type` değerini bir listeyle karşılaştırıyordu ve iki
+ * ayrı kusur taşıyordu:
+ *
+ * 1. **Beyan güvenilmez.** `dosya.type` istemciden geliyor ve serbest
+ *    metin; liste hiçbir şey garanti etmiyordu.
+ * 2. **HEIC listede VARDI ama koleksiyonda YOKTU.** `Medya.upload.mimeTypes`
+ *    HEIC'i kabul etmiyor, yani bu süzgeçten geçen bir iPhone fotoğrafı
+ *    bir adım sonra Payload tarafından reddediliyordu — kullanıcıya
+ *    anlamsız bir hata olarak. Asıl sebep daha derinde: kurulu `sharp`
+ *    0.34.4 / libvips 8.17.2 ikilisi HEIF kapsayıcısının yalnızca AVIF
+ *    kodeğini okuyabiliyor (`sharp.format.heif.input.fileSuffix` →
+ *    `['.avif']`); Apple'ın HEIC'i HEVC kullanıyor ve HEVC kod çözücüsü
+ *    derlemede yok. Yani HEIC kabul edilse de boyutlandırılamaz,
+ *    gösterilemez.
+ *
+ * İkisinin de cevabı aynı modül: `imzaTur.ts` baytlara bakıyor ve
+ * reddedilen her tür için NE YAPILACAĞINI söyleyen bir mesaj üretiyor
+ * (HEIC'te "Ayarlar → Kamera → Biçimler → En Uyumlu").
+ */
 
 /** Tek dosya için üst sınır. */
 const AZAMI_BAYT = 20 * 1024 * 1024
@@ -66,13 +88,6 @@ export async function gorselYukle(form: FormData): Promise<YuklemeSonucu> {
     return { basarili: false, genelHata: 'Dosya alınamadı.' }
   }
 
-  if (!KABUL.includes(dosya.type)) {
-    return {
-      basarili: false,
-      genelHata: `Bu dosya türü yüklenemiyor (${dosya.type || 'bilinmiyor'}). JPEG, PNG, WebP, AVIF ya da HEIC gönderin.`,
-    }
-  }
-
   if (dosya.size > AZAMI_BAYT) {
     return {
       basarili: false,
@@ -80,13 +95,28 @@ export async function gorselYukle(form: FormData): Promise<YuklemeSonucu> {
     }
   }
 
+  /**
+   * ⚠️ TÜR İÇERİKTEN DOĞRULANIYOR. Baytlar bir kez okunuyor ve hem
+   * süzgeçte hem yazmada aynı tampon kullanılıyor — ikinci bir okuma,
+   * 20 MB'lık bir dosyayı belleğe iki kez almak olurdu.
+   */
+  const ham = Buffer.from(await dosya.arrayBuffer())
+  const tur = imzadanTur(ham.subarray(0, IMZA_BAYTI))
+  if (!kabulEdilirMi(tur)) {
+    return { basarili: false, genelHata: redGerekcesi(tur) }
+  }
+
   try {
     const kayit = await payload.create({
       collection: 'medya',
       data: { alt },
       file: {
-        data: Buffer.from(await dosya.arrayBuffer()),
-        mimetype: dosya.type,
+        data: ham,
+        /**
+         * ⚠️ Beyan değil ÇÖZÜLEN tür yazılıyor: `dosya.type` boş ya da
+         * yanlış geldiğinde Payload'ın tür süzgeci sebepsiz reddediyordu.
+         */
+        mimetype: tur ?? dosya.type,
         name: dosya.name,
         size: dosya.size,
       },
