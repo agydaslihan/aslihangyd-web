@@ -59,6 +59,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: mutlakAdres('/ticari'), changeFrequency: 'weekly', priority: 0.8 },
     // Değerleme, satıcı tarafını getiren sayfa — portföy motorunun kendisi.
     { url: mutlakAdres('/degerleme'), changeFrequency: 'monthly', priority: 0.9 },
+    /**
+     * ⚠️ ÖNCELİK DEĞERLEMEYLE AYNI SINIFTA (0,9) — ve bu bir bilgi
+     * mimarisi kararı: portföy edinme motorunun ikinci yarısı. Değerleme
+     * merak edeni, bu sayfa karar vereni karşılıyor.
+     *
+     * ⚠️ Bölüm kapalıyken aşağıdaki süzgeç bu girişi düşürüyor; 404
+     * dönen bir adresi haritada bırakmak tarama bütçesi israfı olurdu.
+     */
+    { url: mutlakAdres('/portfoye-ekle'), changeFrequency: 'monthly', priority: 0.9 },
     { url: mutlakAdres('/gizli-portfoy'), changeFrequency: 'daily', priority: 0.7 },
     // Eşleştirme testi, form türleri arasında en yüksek tamamlanma oranına
     // sahip yapı; mahalle sayfalarına da doğal giriş kapısı.

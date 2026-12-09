@@ -124,5 +124,31 @@ export type TalepDurumu = (typeof TALEP_DURUMLARI)[number]['value']
 // ── Konum ──────────────────────────────────────────────────────────────────
 
 /** Faaliyet alanı Çorlu; alanlar yine de düzenlenebilir bırakıldı. */
+/**
+ * Portföy başvurusunun takip durumu.
+ *
+ * ─────────────────────────────────────────────────────────────────────────
+ * ⚠️ `TALEP_DURUMLARI` İLE BİRLEŞTİRİLMEDİ — VE BU BİR AYRIM KARARI.
+ *
+ * Talep hunisi bir ALICIYI izliyor (arandı → randevu → teklif). Bu huni
+ * bir MÜLK SAHİBİNİ izliyor ve ortasında yasal bir kapı var: yetkilendirme
+ * sözleşmesi. İkisini tek listeye koymak, her müşteri talebinin açılır
+ * menüsüne "yetki bekleniyor" yazmak olurdu.
+ *
+ * ⚠️ `ilana_donustu` BİR YAYIN DURUMU DEĞİL. Başvurudan üretilen ilan
+ * DAİMA taslak açılıyor; bu durum yalnızca "bu başvuru artık bir ilan
+ * kaydı olarak var" demek. Yayın kararı EİDS kancasında ve orada kalıyor.
+ */
+export const PORTFOY_BASVURU_DURUMLARI = [
+  { value: 'yeni', label: 'Yeni' },
+  { value: 'gorusuldu', label: 'Görüşüldü' },
+  { value: 'yetki_bekleniyor', label: 'Yetki bekleniyor' },
+  { value: 'ilana_donustu', label: 'İlana dönüştü' },
+  { value: 'vazgecildi', label: 'Vazgeçildi' },
+] as const
+
+/** Başvurunun ilk durumu — hem formda hem panelde tek kaynak. */
+export const PORTFOY_BASVURU_ILK_DURUM = 'yeni'
+
 export const VARSAYILAN_IL = 'Tekirdağ'
 export const VARSAYILAN_ILCE = 'Çorlu'

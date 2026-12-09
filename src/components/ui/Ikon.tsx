@@ -255,6 +255,23 @@ export function FotografIkon(ozellikler: IkonOzellikleri) {
   )
 }
 
+/**
+ * Ev — mülk sahibi akışının ikonu.
+ *
+ * ⚠️ `KonumIkon` (iğne) ve `AlanIkon` (m²) zaten alıcı tarafında
+ * kullanılıyor; satıcı tarafı için ayrı bir biçim gerekiyordu. Çatı +
+ * kapı silueti, "bu benim evim" cümlesinin en kısa karşılığı.
+ */
+export function EvIkon(ozellikler: IkonOzellikleri) {
+  return (
+    <Govde {...ozellikler}>
+      <path d="M3.5 10.5 12 3.5l8.5 7" />
+      <path d="M5.5 9.8V20h13V9.8" />
+      <path d="M10 20v-5.5h4V20" />
+    </Govde>
+  )
+}
+
 /** 360° tur rozeti. */
 export function TurIkon(ozellikler: IkonOzellikleri) {
   return (

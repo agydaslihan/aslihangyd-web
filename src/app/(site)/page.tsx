@@ -21,7 +21,7 @@ import { Feragat } from '@/components/ui/Feragat'
 import { Bolum, BolumBasligi, BolumSarmali, Eyebrow } from '@/components/ui/Bolum'
 import { BosDurum } from '@/components/ui/BosDurum'
 import { Buton } from '@/components/ui/Buton'
-import { DogrulanmisIkon, GrafikIkon, KonumIkon, OkIkon } from '@/components/ui/Ikon'
+import { DogrulanmisIkon, EvIkon, GrafikIkon, KonumIkon, OkIkon } from '@/components/ui/Ikon'
 import { ARACLAR } from '@/lib/araclar'
 import { whatsappBaglantisi } from '@/lib/bicimlendirme'
 import { kurumsalBilgileriGetir, whatsappNumarasi } from '@/lib/kurumsal'
@@ -378,7 +378,7 @@ export default async function AnaSayfa() {
     ),
     uc_yol: (
       <>
-        <UcYolAyrimi />
+        <UcYolAyrimi acikBolumler={bolumler} />
       </>
     ),
     cagri: (
@@ -549,6 +549,26 @@ function AramaBolumu({
  * ⚠️ Değerleme kartı adaçayı vurgusuyla baskın — ama DOLU zemin değil,
  * çerçeve. Dolu adaçayı yalnızca iki eylemde kullanılıyor (header CTA'sı
  * ve erişim talebi); üçüncü bir dolu zemin kuralı anlamsızlaştırırdı.
+ *
+ * ─────────────────────────────────────────────────────────────────────────
+ * ⚠️ DÖRDÜNCÜ KART EKLENDİ (9 Aralık 2026) — VE SATICI TARAFI ARTIK İKİ
+ *    KART.
+ *
+ * "Değerleme istiyorum" ile "mülkümü sizinle satmak istiyorum" aynı niyet
+ * değil, aynı niyetin iki AŞAMASI: biri merak, biri karar. Tek karta
+ * sıkıştırmak, karar vermiş mülk sahibini "evim ne eder?" aracına
+ * göndermek olurdu — ve o araç bilinçli olarak iletişim istemiyor, yani
+ * başvuru hiç oluşmazdı.
+ *
+ * ⚠️ BÖLÜM ANAHTARI `uc_yol` OLARAK KALDI, dörde çıkmasına rağmen.
+ * Anahtar panelde kayıtlı sıra listesinde duruyor (`AnaSayfaDuzeni`);
+ * değiştirmek Aslıhan'ın kaydettiği sıradan o satırı düşürür ve bölümü
+ * listenin sonuna atardı. Değişen şey yalnızca görünen başlık ve panel
+ * etiketi — anahtar bir kimlik, bir sayı değil.
+ *
+ * ⚠️ Dördüncü kart `portfoye_ekle` BÖLÜMÜ AÇIKKEN çiziliyor. Kapalıyken
+ * görünse menüden kalkmış bir sayfaya 404 bağlantısı verirdi.
+ * ─────────────────────────────────────────────────────────────────────────
  */
 const UC_YOL = [
   {
@@ -558,6 +578,7 @@ const UC_YOL = [
     adres: '/portfoy?siralama=carpan_artan',
     eylem: 'Yatırımlık portföy',
     vurgulu: false,
+    bolum: undefined,
   },
   {
     Ikon: KonumIkon,
@@ -566,6 +587,7 @@ const UC_YOL = [
     adres: '/mahalle-testi',
     eylem: 'Mahalle testi',
     vurgulu: false,
+    bolum: undefined,
   },
   {
     Ikon: DogrulanmisIkon,
@@ -575,19 +597,38 @@ const UC_YOL = [
     adres: '/degerleme',
     eylem: 'Değerleme isteyin',
     vurgulu: true,
+    bolum: undefined,
+  },
+  {
+    Ikon: EvIkon,
+    baslik: 'Mülkümü satmak istiyorum',
+    metin:
+      'Taşınmazınızı portföyümüze sunun. Görüşür, yetkilendirmeyi düzenler ve ilanı ' +
+      'yetki belgeli olarak biz yayınlarız.',
+    adres: '/portfoye-ekle',
+    eylem: 'Portföye ekleyin',
+    vurgulu: false,
+    bolum: 'portfoye_ekle' as const,
   },
 ]
 
-function UcYolAyrimi() {
+function UcYolAyrimi({ acikBolumler }: { acikBolumler: Record<string, boolean> }) {
+  /**
+   * ⚠️ Kapalı bölüme ait kart ÇİZİLMİYOR. Çizilseydi menüden kalkmış bir
+   * sayfaya 404 bağlantısı verirdi — `gezinme.ts` içindeki aynı kuralın
+   * ana sayfa karşılığı.
+   */
+  const kartlar = UC_YOL.filter((yol) => yol.bolum === undefined || acikBolumler[yol.bolum])
+
   return (
     <Bolum>
       <BolumBasligi
         ustBaslik="Nereden başlayacaksınız"
-        baslik="Üç farklı niyet, üç farklı ilk adım"
+        baslik="Farklı niyetler, farklı ilk adımlar"
       />
 
-      <div className="grid gap-4 lg:grid-cols-3 lg:gap-5">
-        {UC_YOL.map(({ Ikon, baslik, metin, adres, eylem, vurgulu }) => (
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
+        {kartlar.map(({ Ikon, baslik, metin, adres, eylem, vurgulu }) => (
           <Link
             key={adres}
             href={adres}

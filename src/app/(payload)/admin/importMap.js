@@ -30,6 +30,9 @@ import { VideoDurumu as VideoDurumu_1e58a0690421ccebdda95f319e7a0509 } from '@/c
 import { default as default_0a37aa859b51d6fa563ad0cab51c8541 } from '@/components/panel/IlanEslesmeleri'
 import { default as default_6704e182342f943521fbcf8d2da4b1d0 } from '@/components/panel/NitelikDurumu'
 import { default as default_1e93637515c2cbbab351072f38d704e3 } from '@/components/panel/TalepEslesmeleri'
+import { default as default_b1c3b73def4c6ac735a1173c1bd4dc33 } from '@/components/panel/BasvuruIlanaDonustur'
+import { default as default_09da5a833517d5b6db5174e994f72ade } from '@/components/panel/BasvuruFotograflari'
+import { default as default_e6dd651d477bcb666badcb28bec93e9c } from '@/components/panel/BasvuruEslesmeleri'
 import { GorselButceRozeti as GorselButceRozeti_11f26a775cfc56c100dfbd928b098dc0 } from '@/components/panel/GorselButceRozeti'
 import { LogoPaneli as LogoPaneli_f51691edd3b1b9b168fcc48a8cf2ad17 } from '@/components/marka/LogoPaneli'
 import { MarkaOzeti as MarkaOzeti_39442ca5242594bbd935166eabf0a217 } from '@/components/marka/MarkaOzeti'
@@ -98,6 +101,9 @@ export const importMap = {
   "@/components/panel/IlanEslesmeleri#default": default_0a37aa859b51d6fa563ad0cab51c8541,
   "@/components/panel/NitelikDurumu#default": default_6704e182342f943521fbcf8d2da4b1d0,
   "@/components/panel/TalepEslesmeleri#default": default_1e93637515c2cbbab351072f38d704e3,
+  "@/components/panel/BasvuruIlanaDonustur#default": default_b1c3b73def4c6ac735a1173c1bd4dc33,
+  "@/components/panel/BasvuruFotograflari#default": default_09da5a833517d5b6db5174e994f72ade,
+  "@/components/panel/BasvuruEslesmeleri#default": default_e6dd651d477bcb666badcb28bec93e9c,
   "@/components/panel/GorselButceRozeti#GorselButceRozeti": GorselButceRozeti_11f26a775cfc56c100dfbd928b098dc0,
   "@/components/marka/LogoPaneli#LogoPaneli": LogoPaneli_f51691edd3b1b9b168fcc48a8cf2ad17,
   "@/components/marka/MarkaOzeti#MarkaOzeti": MarkaOzeti_39442ca5242594bbd935166eabf0a217,

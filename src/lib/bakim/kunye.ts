@@ -93,10 +93,13 @@ export const GOREV_KUNYELERI: readonly GorevKunyesi[] = [
     ad: 'KVKK — saklama süresi dolan kayıtları sil',
     siklik: 'Her gün 03:40 (Europe/Istanbul)',
     calismazsaSonuc:
-      'Saklama süresi dolmuş kişisel veri (talepler ve danışman başvuruları) ' +
-      'silinmeden kalır. KVKK md. 7 ve md. 12 kapsamında ihlal; veri sahibinin ' +
-      'başvurusu ya da denetim halinde yaptırım riski. Gecikme her gün büyür, ' +
-      'kendiliğinden düzelmez.',
+      'Saklama süresi dolmuş kişisel veri (talepler, danışman başvuruları, portföy ' +
+      'başvuruları ve değerleme iletişim bilgileri) silinmeden kalır. KVKK md. 7 ve ' +
+      'md. 12 kapsamında ihlal; veri sahibinin başvurusu ya da denetim halinde ' +
+      'yaptırım riski. Gecikme her gün büyür, kendiliğinden düzelmez. ' +
+      '⚠️ Portföy başvurularında FOTOĞRAFLAR da bu görevle gidiyor; değerlemelerde ' +
+      'kayıt silinmiyor, yalnızca iletişim bilgisi temizleniyor (mahalle/m² sinyali ' +
+      'kişisel veri değil).',
     yasal: true,
   },
   {

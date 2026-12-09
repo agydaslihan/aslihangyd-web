@@ -84,6 +84,21 @@ function eylemDosyalari(dizin: string, biriktir: string[] = []): string[] {
 const HERKESE_ACIK = new Set([
   'app/(site)/iletisim/eylemler.ts',
   'app/(site)/danisman-ol/eylemler.ts',
+  /**
+   * ⚠️ BU DOSYA İKİ EYLEM TAŞIYOR VE İKİSİ DE HERKESE AÇIK.
+   *
+   * `portfoyBasvurusuGonder` dört katmanın hepsini taşıyor (bal küpü,
+   * hız sınırı, Turnstile, Zod). `basvuruFotografiYukle` ise Turnstile
+   * JETONU TAŞIMIYOR — taşıyamaz: jeton tek kullanımlık ve on dosya için
+   * on doğrulama gerekirdi. Onun yerine, Turnstile geçmiş gönderimden
+   * doğan İMZALI BİR BİLET istiyor (`lib/basvuru/izin.ts`). Zincir:
+   * Turnstile → bilet → yükleme.
+   *
+   * ⚠️ Yükleme eyleminde ayrıca hız sınırı, imzadan tür doğrulama, dosya
+   * ve toplam bayt bütçesi var; denetimleri `lib/basvuru/basvuru.test.ts`
+   * içinde.
+   */
+  'app/(site)/portfoye-ekle/eylemler.ts',
 ])
 
 /**
@@ -98,6 +113,9 @@ const PANEL_ARKASI: Record<string, string> = {
   'lib/veri/olcekEylemleri.ts':
     'Toplu ölçek düzeltme — yalnızca YÖNETİCİ (tek çağrıda 26 mahallenin rakamını ' +
     'bin katına çıkarabiliyor).',
+  'lib/basvuru/panelEylemleri.ts':
+    'Portföy başvurusu panel işlemleri (ilana dönüştür, fotoğrafı kütüphaneye al/reddet) — ' +
+    'yalnızca YÖNETİCİ. Üçü de geri alınması zor, dışa dönük kararlar.',
   'lib/medya/eylemler.ts':
     'Görsel yükleme ve alt metin — yalnızca panel kullanıcısı; medya koleksiyonuna ' +
     'yazıyor. Sihirbaz ve ilan düzenleme ekranı AYNI dosyayı çağırıyor.',

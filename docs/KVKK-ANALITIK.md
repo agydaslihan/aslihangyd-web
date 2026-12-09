@@ -265,6 +265,99 @@ karşılaştırmayı sessizce yanlış yapmak olurdu.
 
 ---
 
+## 4c. Portföy başvurusu (9 Aralık 2026'da eklendi)
+
+`/portfoye-ekle` sayfasında mülk sahibi kendi taşınmazını portföye
+sunuyor. **Bu, sitenin en hassas veri toplama noktası** ve iki sebeple
+diğer formlardan ayrı değerlendirilmeli.
+
+### 1. Toplanan veri bir kişiyi değil bir EVİ işaret ediyor
+
+| Alan | Zorunlu | Not |
+|---|---|---|
+| Ad soyad | ✓ | "Sizinle görüşeceğiz" diyen bir akışta kime hitap edileceği bilinmek zorunda |
+| Telefon **veya** e-posta | ✓ | Biri yeterli; ikisini istemek dönüşümü düşürür |
+| Mahalle | ✓ | Listeden ya da serbest metin ("listede yok") |
+| **Açık adres** | ✗ | ⚠️ Aşağıya bakın |
+| Mülk ayrıntıları (m², oda, kat, yaş, fiyat beklentisi) | ✗ | Kişisel veri değil ama kişiyle birleşince ayırt edici |
+| **Fotoğraflar** | ✗ | ⚠️ Aşağıya bakın |
+
+⚠️ **Mahalle + m² bir MÜLKÜ tanımlıyor; açık adres bir EVİ.** Bu yüzden
+açık adres **alan seviyesinde yalnızca yöneticiye** açık
+(`alanYalnizcaYonetici`, hem `read` hem `update`). Danışman kaydın geri
+kalanını görüyor — mülk sahibini arayıp mülkü konuşacak olan o — ama kapı
+numarasına yetki sözleşmesi imzalanmadan önce ihtiyacı yok.
+
+> Dürüst sınır: danışman telefonu görüyor, dolayısıyla amaç **anonimlik
+> değil**. Amaç, sözleşme öncesinde açılan yüzeyi küçük tutmak.
+
+### 2. Fotoğraflar — EXIF, karantina ve "çıkmayan" dosya
+
+Telefon fotoğrafları **GPS koordinatı** taşıyor. Mülk sahibi "salonun
+fotoğrafı" gönderdiğini sanıyor; gönderdiği şey evinin kapı önüne kadar
+koordinatı.
+
+| Önlem | Nerede | Not |
+|---|---|---|
+| EXIF/XMP/IPTC temizliği | `lib/medya/exif.ts` | Dosya **çözülüp baştan yazılıyor** — türevlerin temiz olması yetmez, Payload orijinali olduğu gibi saklıyor |
+| MIME doğrulaması | `lib/medya/imzaTur.ts` | Beyana değil **baytlara** bakıyor |
+| Karantina | `collections/BasvuruGorselleri.ts` | `read: kimseOkuyamaz` — oturumsuz hiç kimse göremiyor |
+| Rastgele dosya adı | `lib/basvuru/izin.ts` | ⚠️ Gönderilen ad kişisel veri taşıyabiliyor (`ahmet-yilmaz-evi.jpg`) ve dosya adı URL'de görünür |
+| Yükleme yetkisi | imzalı bilet | Turnstile geçmeden bilet üretilmiyor |
+
+⚠️ **Fotoğraf siteye KENDİLİĞİNDEN ÇIKMIYOR.** Yönetici tek tek
+onaylayıp görsel kütüphanesine kopyalıyor; karantina kaydı silinmiyor ki
+bir fotoğrafın mülk sahibinden geldiği sonradan da izlenebilsin.
+
+⚠️ **Ziyaretçiye söylüyoruz.** Formda şu yazılı: *"Fotoğraflardaki konum
+bilgisi (GPS) yükleme anında siliniyor ve fotoğraflar siz onaylamadan
+hiçbir yerde yayınlanmıyor."* Bu bir taahhüt ve
+`lib/medya/exif.test.ts` onu **ölçerek** doğruluyor — gerçek EXIF'li bir
+görsel üretip, temizlikten sonra metadata'yı tekrar okuyup boş bularak.
+
+### 3. ⚠️ Mülk sahibinin verisi İLANA kopyalanmıyor
+
+`Ilanlar` koleksiyonunun okuması yayındaki kayıtlar için **herkese açık**
+(`yayindakileriHerkesOkur`). Yani ilan yayına alındığı an kaydın bütün
+alanları oturumsuz bir REST isteğiyle okunabiliyor:
+
+```
+GET /api/ilanlar?where[durum][equals]=yayinda
+```
+
+Bu yüzden "İlana dönüştür" düğmesi mülk sahibinin adını, telefonunu,
+adresini ya da açıklamasını **hiçbir ilan alanına yazmıyor** — alan adının
+"iç not" olması hiçbir şey değiştirmezdi; alan seviyesinde erişim kuralı
+yoksa alan halka açıktır. İlandan başvuruya `kaynakBasvuru` bağıyla tek
+tıkla gidiliyor; kimlik numarası tek başına kişisel veri değil ve
+başvuru koleksiyonunun okuması oturum istiyor.
+
+> ⚠️ **Avukata not:** `Ilanlar.belgeNotu` ("Belge notları") alanı da aynı
+> sebeple yayındaki ilanlarda herkese açık okunabiliyor. Bugün oraya
+> kişisel veri yazılmıyor ama alan bunu engellemiyor. Bu, bu işin
+> kapsamı dışında kalan ayrı bir madde.
+
+### 4. ⚠️ Değerleme kayıtlarındaki boşluk kapatıldı
+
+`Degerlemeler` koleksiyonu iletişim bırakıldığında `saklamaBitis` yazıyor
+ve alanı indeksliyor — yani silinmek üzere tasarlanmış. Ama `kvkk-sil`
+bakım görevi onu **hiç kapsamıyordu**: iletişim bilgisi bırakılmış
+değerleme kayıtları süresiz saklanıyordu. Hiçbir belgede bunun bilinçli
+olduğuna dair not yoktu.
+
+Düzeltme **silmek değil anonimleştirmek**: kaydın iki katmanı var ve
+yalnızca biri kişisel veri.
+
+| Katman | Karar |
+|---|---|
+| ad / telefon / e-posta | **Siliniyor** |
+| mahalle / m² / oda / tahmin | **Kalıyor** — anonim talep sinyali, kişisel veri değil |
+
+Kaydı tümden silmek, kişisel veri olmayan bir piyasa sinyalini KVKK
+gerekçesiyle yok etmek olurdu.
+
+---
+
 ## 5. Veri nereye gidiyor
 
 **Hiçbir yere.** Ölçüm tamamen kendi sunucumuzda, kendi veritabanımızda.
@@ -345,6 +438,32 @@ duruyor ve **ayrı bir hukuki karar** gerektiriyor.
 7. **Google Search Console** verisini panelde göstermek (yukarıdaki 5.
    bölüm) ayrı bir aydınlatma gerektirir mi? Kanaatimiz "gerektirmez",
    teyit gerekiyor.
+
+### ⚠️ Portföy başvurusu — 9 Aralık 2026'da eklenen maddeler
+
+8. **Mülk sahibinin AÇIK ADRESİ ve FOTOĞRAFLARI için ayrı bir aydınlatma
+   metni gerekiyor mu?** Bu veriler müşteri talebinden farklı bir
+   kategoride: bir taşınmazın konumu ve iç görüntüsü. Aydınlatma metni
+   `/kvkk` sayfasında tek metin olarak mı durmalı, yoksa başvuru formuna
+   özel bir bölüm mü eklenmeli?
+9. **Fotoğrafların saklama süresi, kaydın saklama süresiyle aynı olmalı
+   mı?** Bugün öyle: başvuru silinirken fotoğraflar da gidiyor. Ama bir
+   fotoğraf ilan sayfasında yayınlanmışsa (yönetici onayıyla kütüphaneye
+   geçmişse) o kopyanın saklama süresi ilanla birlikte devam ediyor. Bu
+   ayrımın aydınlatma metninde açıklanması gerekir mi?
+10. **İlan yayınlandıktan sonra mülk sahibinin "verilerimi sil"
+    başvurusu** nasıl karşılanmalı? İlan yayında ve yetki sözleşmesi
+    sürüyorsa hangi veriler silinebilir, hangileri sözleşmenin ifası
+    gereği saklanmak zorunda?
+11. **EİDS yetkilendirmesi, portföy başvurusundaki rızanın yerine geçer
+    mi?** Yetki belgesi ve sözleşme bir hukuki ilişki kuruyor; başvuru
+    anındaki açık rıza o noktadan sonra da hukuki dayanak olmaya devam
+    ediyor mu, yoksa dayanak "sözleşmenin ifası"na mı dönüşüyor?
+12. **Değerleme kayıtlarında anonimleştirme yeterli mi?** İletişim
+    alanları silindikten sonra geriye kalan (mahalle, m², oda sayısı,
+    kat, bina yaşı, tahmini değer, tarih) birleşimi tek bir taşınmazı —
+    dolayısıyla sahibini — işaret edebilir mi? Kanaatimiz "edemez, mahalle
+    ölçeğinde onlarca benzeri var"; teyit gerekiyor.
 
 > ⚠️ **Bu maddelerden herhangi biri "evet" cevabı alana kadar kodda
 > karşılığı yazılmayacak.** Bugünkü şema ziyaretçi bazlı takibi

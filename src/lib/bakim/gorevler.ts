@@ -152,19 +152,33 @@ export async function saklamaSuresiDolanlariSil(payload: Payload): Promise<Gorev
     const kosul = { saklamaBitis: { less_than: `${bugun}T00:00:00.000Z` } }
 
     /**
-     * ⚠️ Danışman başvuruları da silinir.
+     * ⚠️ HER KİŞİSEL VERİ KOLEKSİYONU BU LİSTEDE OLMAK ZORUNDA.
      *
      * Ayrı bir koleksiyon olması, KVKK yükümlülüğünün ayrı olması demek
      * değil — aksine, ayrı olduğu için burada AYRICA hatırlanması gerekiyor.
      * Yeni bir kişisel veri koleksiyonu eklendiğinde bu listeye eklenmezse
-     * veriler süresiz saklanır.
+     * veriler süresiz saklanır. Tam olarak bu, `degerlemeler` ile yaşandı
+     * (aşağıya bak).
+     *
+     * ⚠️ `portfoy-basvurulari` SİLİNİYOR, anonimleştirilmiyor: kaydın
+     * tamamı mülk sahibine ait (adres, fotoğraf, beklenti). Geriye
+     * bırakılacak "anonim sinyal" diye bir şey yok — mülkün kendisi
+     * kişinin malvarlığı.
+     *
+     * ⚠️ Fotoğraflar kaydın silinmesiyle BİRLİKTE gidiyor — ama bunu
+     * veritabanı değil koleksiyonun `beforeDelete` kancası yapıyor.
+     * Payload ilişki için `ON DELETE set null` üretirken sütun
+     * `NOT NULL`; ikisi bir arada çelişki ve kanca olmadan bu görev
+     * fotoğraflı her başvuruda ÇÖKERDİ. Gerekçenin tamamı
+     * `collections/PortfoyBasvurulari.ts` içinde.
      */
-    const [talepler, basvurular] = await Promise.all([
+    const [talepler, basvurular, portfoyBasvurulari] = await Promise.all([
       payload.delete({ collection: 'talepler', where: kosul }),
       payload.delete({ collection: 'danisman-basvurulari', where: kosul }),
+      payload.delete({ collection: 'portfoy-basvurulari', where: kosul }),
     ])
 
-    rapor.islenen = talepler.docs.length + basvurular.docs.length
+    rapor.islenen = talepler.docs.length + basvurular.docs.length + portfoyBasvurulari.docs.length
 
     // Yalnızca sayı — ad, telefon, e-posta kesinlikle yazılmaz.
     if (talepler.docs.length > 0) {
@@ -173,6 +187,75 @@ export async function saklamaSuresiDolanlariSil(payload: Payload): Promise<Gorev
     if (basvurular.docs.length > 0) {
       rapor.detay.push(
         `${basvurular.docs.length} danışman başvurusu saklama süresi dolduğu için silindi`,
+      )
+    }
+    if (portfoyBasvurulari.docs.length > 0) {
+      rapor.detay.push(
+        `${portfoyBasvurulari.docs.length} portföy başvurusu (fotoğraflarıyla birlikte) ` +
+          'saklama süresi dolduğu için silindi',
+      )
+    }
+
+    /**
+     * ─────────────────────────────────────────────────────────────────────
+     * ⚠️ DEĞERLEMELER: SİLİNMİYOR, ANONİMLEŞTİRİLİYOR — VE BU BİR BOŞLUK
+     *    DÜZELTMESİ.
+     *
+     * `Degerlemeler` koleksiyonu iletişim bırakıldığında `saklamaBitis`
+     * yazıyor ve alanı `index: true` ile indeksliyor — yani silinmek üzere
+     * tasarlanmış. Ama bu görev onu HİÇ KAPSAMIYORDU: iletişim bilgisi
+     * bırakılmış değerleme kayıtları süresiz saklanıyordu. Hiçbir belgede
+     * bunun bilinçli olduğuna dair not yoktu.
+     *
+     * ⚠️ DOĞRU DÜZELTME SİLMEK DEĞİL. Kaydın iki katmanı var ve yalnızca
+     * biri kişisel veri:
+     *
+     *   · ad / telefon / e-posta        → kişisel veri, gitmeli
+     *   · mahalle / m² / oda / tahmin   → anonim talep sinyali, DEĞERLİ
+     *
+     * Koleksiyonun kendi yorumu bunu zaten söylüyor: "İletişim bilgisi
+     * olmayan kayıtlar da değerlidir: hangi mahallede ne tür taşınmaz
+     * sorgulandığını gösterir." Kaydı tümden silmek, kişisel veri
+     * olmayan bir piyasa sinyalini KVKK gerekçesiyle yok etmek olurdu.
+     *
+     * ⚠️ `saklamaBitis` da temizleniyor — aksi hâlde aynı kayıt her gece
+     * yeniden işlenir ve görev hiç durmayan bir güncelleme döngüsüne
+     * girerdi. `iletisimVar` `false`a çekiliyor: kayıt artık gerçekten
+     * anonim ve panel onu öyle sayıyor.
+     * ─────────────────────────────────────────────────────────────────────
+     */
+    const anonimlestirilecek = await payload.find({
+      collection: 'degerlemeler',
+      where: kosul,
+      limit: 500,
+      depth: 0,
+      overrideAccess: true,
+    })
+
+    let anonimlestirilen = 0
+    for (const kayit of anonimlestirilecek.docs) {
+      await payload.update({
+        collection: 'degerlemeler',
+        id: kayit.id,
+        data: {
+          adSoyad: null,
+          telefon: null,
+          eposta: null,
+          iletisimVar: false,
+          kvkkOnay: false,
+          kvkkOnayTarihi: null,
+          saklamaBitis: null,
+        },
+        overrideAccess: true,
+      })
+      anonimlestirilen += 1
+    }
+
+    rapor.islenen += anonimlestirilen
+    if (anonimlestirilen > 0) {
+      rapor.detay.push(
+        `${anonimlestirilen} değerleme kaydının iletişim bilgisi silindi (kayıt korundu: ` +
+          'mahalle ve m² sinyali kişisel veri değil)',
       )
     }
   } catch (hata) {

@@ -151,6 +151,19 @@ export interface BildirimGirdisi {
    */
   eksikAyarlar: readonly { ad: string; aciklama: string; eksikseNeOlur: string; kritik: boolean }[]
 
+  /**
+   * Henüz görüşülmemiş portföy başvurusu sayısı.
+   *
+   * ⚠️ BU BİLDİRİM OLMADAN BAŞVURULAR FARK EDİLMEDEN BİRİKİR — ve bunun
+   * sebebi teknik: SMTP yok, başvuru sahibine de bize de e-posta
+   * gitmiyor. Panelde görünmezse bir başvurunun geldiğini anlamanın
+   * hiçbir yolu kalmıyor.
+   *
+   * ⚠️ Onay ekranında "sizinle iletişime geçeceğiz" yazıyor. O cümle bir
+   * taahhüt; taahhüdü tutmanın tek mekanizması bu sayaç.
+   */
+  yeniPortfoyBasvurusu: number
+
   /** Eski `NEXT_PUBLIC_` adıyla okunan ayarlar — çalışıyor ama borç. */
   eskiAdliAyarlar: readonly { ad: string; aciklama: string }[]
 
@@ -402,6 +415,34 @@ export function bildirimleriUret(girdi: BildirimGirdisi, simdi: Date = new Date(
         'yayından almalıydı; çalışmamış olabilir. Hemen elle yayından alın.',
       adres: '/admin/collections/ilanlar?where[durum][in]=yayinda,rezerve',
       adresEtiketi: 'Yayındaki ilanlar',
+    })
+  }
+
+  if (girdi.yeniPortfoyBasvurusu > 0) {
+    /**
+     * ⚠️ ÖNCELİK "ÖNEMLİ", YASAL DEĞİL — ama en üstteki işlerden biri.
+     *
+     * Yasal bir yükümlülük doğurmuyor; karşılığı doğrudan portföy. Bir
+     * mülk sahibi mülkünü sunmuş ve cevap bekliyor: geç kalınan her gün
+     * o taşınmazın başka bir ofise gitme olasılığı.
+     *
+     * ⚠️ Danışmana DA gösteriliyor (yöneticiye özel değil): başvuruyu
+     * arayıp görüşecek kişi o. Onay kuyruğundan farkı bu — orada
+     * danışmanın yapabileceği bir şey yok.
+     */
+    bildirimler.push({
+      anahtar: 'yeni-portfoy-basvurusu',
+      oncelik: 'onemli',
+      baslik:
+        girdi.yeniPortfoyBasvurusu === 1
+          ? '1 yeni portföy başvurusu bekliyor'
+          : `${girdi.yeniPortfoyBasvurusu} yeni portföy başvurusu bekliyor`,
+      aciklama:
+        'Mülk sahibi taşınmazını portföye sunmuş ve onay ekranında "sizinle iletişime ' +
+        'geçeceğiz" yazıyor. ⚠️ Otomatik e-posta GİTMİYOR (SMTP yok) — bu şerit, ' +
+        'başvurunun fark edilmesinin tek yolu.',
+      adres: '/admin/collections/portfoy-basvurulari?where[durum][equals]=yeni',
+      adresEtiketi: 'Başvuruları aç',
     })
   }
 

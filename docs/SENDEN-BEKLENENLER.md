@@ -41,6 +41,39 @@ Bir maddeyi hallettiğinde başındaki `[ ]` kutusunu `[x]` yap.
 
 ## Acil (yayın engelleyici)
 
+- [ ] **Portföy başvurusu: yanıt süresi sözünü yaz (ya da boş bırak)** ⬅️
+      *9 Aralık 2026'da eklendi*
+
+      Panel → Ayarlar → Kurumsal Bilgiler → İletişim → **"Başvuru yanıt
+      süresi sözü"**.
+
+      Mülk sahibi başvuru formunu gönderdiğinde onay ekranında "Ekibimiz
+      bilgileri inceleyip sizinle iletişime geçecek" yazıyor. Bu alana
+      yazdığınız cümle onun yanına ekleniyor — örn. *"Genellikle 1 iş günü
+      içinde"*.
+
+      ⚠️ **Boş bırakmak geçerli bir karardır ve varsayılan budur.** Alan
+      boşken hiçbir süre vaadi gösterilmiyor. O cümleyi sizin adınıza biz
+      yazmadık: tutulup tutulamayacağını bilemeyiz ve tutulmayan bir söz,
+      ilk aramada hayal kırıklığı demek. Tutabileceğiniz bir süre varsa
+      yazın; yoksa boş kalsın.
+
+      ⚠️ Aynı ekranda **yetki belgesi numarası** doluysa onay ekranında ve
+      başvuru sayfasında görünüyor; boşsa o satır hiç basılmıyor.
+
+- [ ] **Yeni başvuru bildirimini takip et — otomatik e-posta YOK**
+
+      Portföy başvurusu geldiğinde panel şeridinde *"N yeni portföy
+      başvurusu bekliyor"* satırı çıkıyor ve başvuruya götürüyor.
+
+      ⚠️ **Başvuru sahibine de size de e-posta gitmiyor** (sistemde SMTP
+      yok). Onay ekranında "sizinle iletişime geçeceğiz" yazıyor; o cümleyi
+      tutmanın tek mekanizması bu şerit. Paneli günlük açmıyorsanız
+      başvurular fark edilmeden birikir.
+
+      ⚠️ Şerit danışmana da görünüyor — arayıp görüşecek kişi o.
+
+
 - [ ] **Sunucudaki `.env` dosyasında değişken adlarını güncelle** — bu
       değişiklik yayına çıktıktan SONRA, kabı yeniden başlatmadan önce
 

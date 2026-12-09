@@ -74,6 +74,37 @@ export const Ilanlar: CollectionConfig = {
   fields: [
     // ── Kenar çubuğu ──────────────────────────────────────────────────────
     {
+      /**
+       * ─────────────────────────────────────────────────────────────────────
+       * ⚠️ BAĞ İKİ YÖNLÜ OLMAK ZORUNDA.
+       *
+       * Başvuru kaydı `olusanIlan` ile ilana bakıyor. Tersi olmasaydı,
+       * taslak ilanı açan kişi onun nereden geldiğini bilemezdi: mülk
+       * sahibinin kim olduğu, ne anlattığı ve hangi fotoğrafları
+       * gönderdiği sorulamaz hâle gelirdi.
+       *
+       * ⚠️ BAĞ BİR REFERANS, VERİ DEĞİL. Mülk sahibinin adı, telefonu ve
+       * adresi ilana KOPYALANMIYOR: bu koleksiyonun okuması yayındaki
+       * kayıtlar için herkese açık (`yayindakileriHerkesOkur`), yani ilan
+       * yayına alındığı an bütün alanları oturumsuz okunabiliyor. Kimlik
+       * numarası tek başına kişisel veri değil; başvuru koleksiyonunun
+       * okuması ise oturum istiyor ve Payload yetkisiz ilişkileri
+       * doldurmuyor.
+       * ─────────────────────────────────────────────────────────────────────
+       */
+      name: 'kaynakBasvuru',
+      type: 'relationship',
+      relationTo: 'portfoy-basvurulari',
+      label: 'Kaynak portföy başvurusu',
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+        description:
+          'Bu ilan bir mülk sahibi başvurusundan üretildiyse kaydı burada. Mülk sahibinin ' +
+          'iletişim bilgisi ve açıklaması o kayıtta durur — ilana kopyalanmaz.',
+      },
+    },
+    {
       name: 'durum',
       type: 'select',
       label: 'Yayın durumu',
