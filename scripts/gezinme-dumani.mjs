@@ -62,6 +62,13 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+/**
+ * ⚠️ `sharp` yalnızca KARANTİNA TURU için: geçerli bir deneme JPEG'i
+ * üretiyor. Elle gömülen base64 bir "JPEG" bozuk çıktı ve turu,
+ * denetlenen şeyle ilgisiz bir sebepten kırmızı yaptı.
+ */
+import sharp from 'sharp'
+
 const dizin = path.dirname(fileURLToPath(import.meta.url))
 const KOK = path.resolve(dizin, '..')
 
@@ -1650,13 +1657,24 @@ async function davranisTuru(wsAdresi, cerez) {
      * davranışını değiştirse de yeşil kalır.
      */
     if (basvuruId !== null) {
-      const pikselJpeg = Buffer.from(
-        '/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0a' +
-          'HBwcJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAQAAAAAA' +
-          'AAAAAAAAAAAAAAb/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/a' +
-          'AAwDAQACEQMRAD8AmAA//9k=',
-        'base64',
-      )
+      /**
+       * ⚠️ GEÇERLİ JPEG `sharp` İLE ÜRETİLİYOR, ELLE GÖMÜLMÜYOR.
+       *
+       * İlk hâlde base64 olarak elle yazılmış 188 baytlık bir "JPEG"
+       * duruyordu ve BOZUKTU: `VipsJpeg: Bogus Huffman table definition`.
+       * Payload onu HTTP 400 ile reddetti, tur da "deneme dosyası
+       * yüklenemedi" dedi — yani karantina iddiası HİÇ DENENEMEDİ ve
+       * kırmızı, denetlenen şeyle ilgisiz bir sebepten geldi.
+       *
+       * `sharp` projenin kendi bağımlılığı ve bu betik Node'da koşuyor;
+       * dört piksellik gerçek bir JPEG üretmek, geçerliliği varsayım
+       * olmaktan çıkarıyor.
+       */
+      const pikselJpeg = await sharp({
+        create: { width: 4, height: 4, channels: 3, background: '#888' },
+      })
+        .jpeg()
+        .toBuffer()
 
       const govde = new FormData()
       govde.set(
@@ -1674,8 +1692,16 @@ async function davranisTuru(wsAdresi, cerez) {
       const dosyaAdi = yuklenen?.doc?.filename ?? null
 
       if (dosyaAdi === null) {
+        /**
+         * ⚠️ YANIT GÖVDESİ MESAJA GİRİYOR. İlk hâl yalnızca durum kodunu
+         * yazıyordu ve "HTTP 400" tek başına hiçbir şey söylemiyor: hata
+         * doğrulamada mı, dosyada mı, yetkide mi? Gövdeyi yazmak, aynı
+         * arızayı ikinci kez teşhis etmeyi gereksiz kılıyor.
+         */
+        const sebep = JSON.stringify(yuklenen?.errors ?? yuklenen ?? {}).slice(0, 300)
         sorunlar.push(
-          `karantina: deneme dosyası yüklenemedi (HTTP ${yukleme.status}) — erişim iddiası denenemedi`,
+          `karantina: deneme dosyası yüklenemedi (HTTP ${yukleme.status}) — erişim iddiası ` +
+            `denenemedi. Yanıt: ${sebep}`,
         )
       } else {
         const adres = `${TABAN}/api/basvuru-gorselleri/file/${encodeURIComponent(dosyaAdi)}`
