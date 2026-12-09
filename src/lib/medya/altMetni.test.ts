@@ -72,6 +72,7 @@ describe('borç görünür kalıyor', () => {
     },
     onayBekleyenIlan: 0,
     altMetniEksikGorsel: 0,
+    yeniPortfoyBasvurusu: 0,
   }
 
   it('eksik yoksa bildirim yok', () => {

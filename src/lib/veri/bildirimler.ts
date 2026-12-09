@@ -238,6 +238,7 @@ export async function bildirimleriGetir(
       alanKaydi,
       onayBekleyen,
       altMetniEksik,
+      yeniBasvuru,
     ] = await Promise.all([
       payload.count({
         collection: 'ilanlar',
@@ -282,6 +283,14 @@ export async function bildirimleriGetir(
         collection: 'medya',
         where: { altOtomatik: { equals: true } },
       }),
+      /**
+       * ⚠️ Danışmana DA sorulyor (onay kuyruğundan farklı): başvuruyu
+       * arayıp görüşecek kişi danışman.
+       */
+      payload.count({
+        collection: 'portfoy-basvurulari',
+        where: { durum: { equals: 'yeni' } },
+      }),
     ])
 
     const belgeNo = kurumsal.yetkiBelgesiNo
@@ -302,6 +311,7 @@ export async function bildirimleriGetir(
          * borç sessizce birikmemeli.
          */
         altMetniEksikGorsel: altMetniEksik.totalDocs,
+        yeniPortfoyBasvurusu: yeniBasvuru.totalDocs,
         /**
          * ⚠️ Ayar durumu VERİTABANINDAN DEĞİL ortamdan geliyor ve bu
          * bilinçli: yapılandırma arızası tam da veritabanına hiç

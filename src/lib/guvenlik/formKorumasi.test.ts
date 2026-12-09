@@ -98,6 +98,9 @@ const PANEL_ARKASI: Record<string, string> = {
   'lib/veri/olcekEylemleri.ts':
     'Toplu ölçek düzeltme — yalnızca YÖNETİCİ (tek çağrıda 26 mahallenin rakamını ' +
     'bin katına çıkarabiliyor).',
+  'lib/basvuru/panelEylemleri.ts':
+    'Portföy başvurusu panel işlemleri (ilana dönüştür, fotoğrafı kütüphaneye al/reddet) — ' +
+    'yalnızca YÖNETİCİ. Üçü de geri alınması zor, dışa dönük kararlar.',
   'lib/medya/eylemler.ts':
     'Görsel yükleme ve alt metin — yalnızca panel kullanıcısı; medya koleksiyonuna ' +
     'yazıyor. Sihirbaz ve ilan düzenleme ekranı AYNI dosyayı çağırıyor.',

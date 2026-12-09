@@ -32,6 +32,7 @@ const temiz = (ek: Partial<BildirimGirdisi> = {}): BildirimGirdisi => ({
   },
   onayBekleyenIlan: 0,
   altMetniEksikGorsel: 0,
+  yeniPortfoyBasvurusu: 0,
   ...ek,
 })
 

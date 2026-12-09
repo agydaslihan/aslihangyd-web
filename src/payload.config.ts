@@ -8,6 +8,7 @@ import { buildConfig } from 'payload'
 import sharp from 'sharp'
 
 import { AltbilgiBaglantilari } from '@/collections/AltbilgiBaglantilari'
+import { BasvuruGorselleri } from '@/collections/BasvuruGorselleri'
 import { DanismanBasvurulari } from '@/collections/DanismanBasvurulari'
 import { Degerlemeler } from '@/collections/Degerlemeler'
 import { SIHIRBAZ_YOLU } from '@/components/sihirbaz/yol'
@@ -32,6 +33,7 @@ import { Medya } from '@/collections/Medya'
 import { OlcekDuzeltmeleri } from '@/collections/OlcekDuzeltmeleri'
 import { RayicDegerler } from '@/collections/RayicDegerler'
 import { Sayfalar } from '@/collections/Sayfalar'
+import { PortfoyBasvurulari } from '@/collections/PortfoyBasvurulari'
 import { Talepler } from '@/collections/Talepler'
 import { VergiParametreleri } from '@/collections/VergiParametreleri'
 import { DegerlemeAyarlari } from '@/globals/DegerlemeAyarlari'
@@ -277,6 +279,8 @@ export default buildConfig({
     Talepler,
     DanismanBasvurulari,
     Degerlemeler,
+    PortfoyBasvurulari,
+    BasvuruGorselleri,
     Gozlemler,
     RayicDegerler,
     OlcekDuzeltmeleri,

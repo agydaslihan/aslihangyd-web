@@ -23,6 +23,7 @@
  */
 
 export type BolumAnahtari =
+  | 'portfoye_ekle'
   | 'danisman_ol'
   | 'harita'
   | 'ticari'
@@ -71,6 +72,34 @@ export interface BolumTanimi {
 }
 
 export const BOLUMLER: readonly BolumTanimi[] = [
+  {
+    /**
+     * ─────────────────────────────────────────────────────────────────────
+     * ⚠️ VARSAYILAN AÇIK — portföy edinme motorunun kendisi.
+     *
+     * `danisman_ol` varsayılan kapalı çünkü ekibe katılım bir ihtiyaç
+     * doğduğunda açılıyor. Bu sayfa tersi: portföy olmadan satılacak bir
+     * şey yok ve sayfa kapalıyken mülk sahibi için siteye hiçbir giriş
+     * kapısı kalmıyor.
+     *
+     * ⚠️ Kapatma gerekçesi İŞLETME olabilir: Aslıhan'ın başvuruya
+     * bakamayacağı bir dönem (tatil, yoğunluk). Cevapsız kalan bir
+     * başvuru, hiç alınmamış bir başvurudan kötüdür — o yüzden anahtar
+     * var. Kapanınca menüden, altbilgiden ve site haritasından birlikte
+     * kalkıyor ve adres 404 dönüyor.
+     * ─────────────────────────────────────────────────────────────────────
+     */
+    anahtar: 'portfoye_ekle',
+    ad: 'Portföye ekle (mülk sahibi başvurusu)',
+    aciklama:
+      'Mülk sahibinin taşınmazını portföye sunduğu başvuru formu. ⚠️ Kapatırsanız ' +
+      'mülk sahibi için siteye giriş kapısı kalmaz; başvuruya bakamayacağınız dönemde ' +
+      'kapatmak, cevapsız başvuru biriktirmekten iyidir.',
+    rotalar: ['/portfoye-ekle'],
+    adres: '/portfoye-ekle',
+    gezinmede: true,
+    varsayilanAcik: true,
+  },
   {
     anahtar: 'danisman_ol',
     ad: 'Danışman ol',

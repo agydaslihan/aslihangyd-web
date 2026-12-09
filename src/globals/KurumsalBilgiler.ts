@@ -119,6 +119,35 @@ export const KurumsalBilgiler: GlobalConfig = {
               label: 'Çalışma saatleri',
             },
             {
+              /**
+               * ─────────────────────────────────────────────────────────
+               * ⚠️ BOŞ BIRAKILABİLİR VE BOŞSA CÜMLE HİÇ YAZILMAZ.
+               *
+               * Portföy başvurusunun onay ekranında "ne zaman
+               * aranacağım?" sorusunun cevabı duruyor. Şartnamenin açık
+               * şartı: "Söz verdiğiniz süreyi tutabileceğinizden emin
+               * olun — tutamazsanız bu cümleyi koymayın."
+               *
+               * Bu yüzden metin KODA GÖMÜLMEDİ. "Genellikle 1 iş günü
+               * içinde" cümlesini Aslıhan adına biz yazarsak, tutulup
+               * tutulamayacağını bilmediğimiz bir söz vermiş oluruz — ve
+               * tutulmayan söz, ilk aramada hayal kırıklığı demek.
+               * Varsayılan da YOK: boşken onay ekranı süre vaadi
+               * içermiyor, yalnızca "ekibimiz inceleyip iletişime
+               * geçecek" diyor.
+               * ─────────────────────────────────────────────────────────
+               */
+              name: 'basvuruYanitSuresi',
+              type: 'text',
+              label: 'Başvuru yanıt süresi sözü',
+              admin: {
+                description:
+                  'Portföy başvurusu onay ekranında görünür. Örn: "Genellikle 1 iş günü ' +
+                  'içinde". ⚠️ BOŞ BIRAKIRSANIZ hiçbir süre vaadi gösterilmez — ' +
+                  'tutamayacağınız bir süre yazmaktan iyidir.',
+              },
+            },
+            {
               name: 'sosyalMedya',
               type: 'array',
               label: 'Sosyal medya hesapları',

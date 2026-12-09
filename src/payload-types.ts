@@ -74,6 +74,8 @@ export interface Config {
     talepler: Talepler;
     'danisman-basvurulari': DanismanBasvurulari;
     degerlemeler: Degerlemeler;
+    'portfoy-basvurulari': PortfoyBasvurulari;
+    'basvuru-gorselleri': BasvuruGorselleri;
     gozlemler: Gozlemler;
     'rayic-degerler': RayicDegerler;
     'olcek-duzeltmeleri': OlcekDuzeltmeleri;
@@ -87,7 +89,11 @@ export interface Config {
     'payload-preferences': PayloadPreference;
     'payload-migrations': PayloadMigration;
   };
-  collectionsJoins: {};
+  collectionsJoins: {
+    'portfoy-basvurulari': {
+      fotograflar: 'basvuru-gorselleri';
+    };
+  };
   collectionsSelect: {
     'gozlem-gunluk': GozlemGunlukSelect<false> | GozlemGunlukSelect<true>;
     ilanlar: IlanlarSelect<false> | IlanlarSelect<true>;
@@ -96,6 +102,8 @@ export interface Config {
     talepler: TaleplerSelect<false> | TaleplerSelect<true>;
     'danisman-basvurulari': DanismanBasvurulariSelect<false> | DanismanBasvurulariSelect<true>;
     degerlemeler: DegerlemelerSelect<false> | DegerlemelerSelect<true>;
+    'portfoy-basvurulari': PortfoyBasvurulariSelect<false> | PortfoyBasvurulariSelect<true>;
+    'basvuru-gorselleri': BasvuruGorselleriSelect<false> | BasvuruGorselleriSelect<true>;
     gozlemler: GozlemlerSelect<false> | GozlemlerSelect<true>;
     'rayic-degerler': RayicDegerlerSelect<false> | RayicDegerlerSelect<true>;
     'olcek-duzeltmeleri': OlcekDuzeltmeleriSelect<false> | OlcekDuzeltmeleriSelect<true>;
@@ -355,6 +363,10 @@ export interface GozlemGunluk {
 export interface Ilanlar {
   id: number;
   /**
+   * Bu ilan bir mülk sahibi başvurusundan üretildiyse kaydı burada. Mülk sahibinin iletişim bilgisi ve açıklaması o kayıtta durur — ilana kopyalanmaz.
+   */
+  kaynakBasvuru?: (number | null) | PortfoyBasvurulari;
+  /**
    * Danışmansanız: ilanı hazırlayıp "Onay bekliyor" seçin — yönetici EİDS bilgilerini doğrulayıp yayınlar. Vazgeçerseniz "Taslak"a geri çekebilirsiniz. Yayın kararı yöneticide, çünkü yetki belgesi işletme sahibinin adına. ⚠️ "Yayında" veya "Rezerve" için EİDS sekmesindeki tüm koşullar ayrıca sağlanmalıdır.
    */
   durum: 'taslak' | 'onay_bekliyor' | 'yayinda' | 'rezerve' | 'satildi' | 'yetki_bitti';
@@ -530,110 +542,72 @@ export interface Ilanlar {
   createdAt: string;
 }
 /**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "kullanicilar".
- */
-export interface Kullanicilar {
-  id: number;
-  adSoyad: string;
-  /**
-   * Yönetici her şeye erişir. Danışman günlük portföy ve talep işini yapar; ayarlara, hukuki metinlere, vergi oranlarına dokunamaz ve kayıt silemez. Bu alanı yalnızca yönetici değiştirebilir.
-   */
-  rol?: ('yonetici' | 'danisman') | null;
-  telefon?: string | null;
-  fotograf?: (number | null) | Medya;
-  updatedAt: string;
-  createdAt: string;
-  email: string;
-  resetPasswordToken?: string | null;
-  resetPasswordExpiration?: string | null;
-  salt?: string | null;
-  hash?: string | null;
-  loginAttempts?: number | null;
-  lockUntil?: string | null;
-  sessions?:
-    | {
-        id: string;
-        createdAt?: string | null;
-        expiresAt: string;
-      }[]
-    | null;
-  password?: string | null;
-  collection: 'kullanicilar';
-}
-/**
- * Site görselleri. Video yüklenmez — videolar CDN üzerinden yayınlanır.
+ * Mülk sahiplerinin portföye sunduğu taşınmazlar. ⚠️ Bu kayıtlar bir ilan DEĞİL: ilan ancak yetkilendirme tamamlanıp EİDS koşulları sağlandığında yayınlanır.
  *
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "medya".
+ * via the `definition` "portfoy-basvurulari".
  */
-export interface Medya {
+export interface PortfoyBasvurulari {
   id: number;
+  durum: 'yeni' | 'gorusuldu' | 'yetki_bekleniyor' | 'ilana_donustu' | 'vazgecildi';
   /**
-   * Görselde ne olduğunu bir cümleyle yaz. Ekran okuyucu kullananlar ve görsel yüklenmediğinde herkes bunu görür. Örn: "Muhittin Mahallesi'nde 3+1 dairenin salonu". ⚠️ Boş bırakırsanız dosya adından geçici bir metin üretilir ve görsel "alt metni eksik" olarak işaretlenir — sonra toplu olarak düzeltebilirsiniz.
+   * "İlana dönüştür" ile üretilen TASLAK ilan. ⚠️ Bağ korunuyor: ilan yayına alındıktan sonra da hangi başvurudan geldiği izlenebilmeli.
    */
-  alt?: string | null;
+  olusanIlan?: (number | null) | Ilanlar;
+  ozet?: string | null;
+  islemTuru: 'satilik' | 'kiralik';
+  portfoyTuru?: ('konut' | 'isyeri' | 'arsa' | 'depo') | null;
+  mahalle?: (number | null) | Mahalleler;
   /**
-   * İşaretliyse bu görselin alt metni insan eliyle yazılmadı. Ekran okuyucu için yeterli değil; fırsat bulunca düzeltin.
+   * Mülk sahibinin yazdığı yer adı. Ergene, Çerkezköy gibi komşu yerleşimler bilinçli olarak serbest metinle kabul ediliyor.
    */
-  altOtomatik?: boolean | null;
+  mahalleDisi?: string | null;
+  baslik?: string | null;
   /**
-   * Görsel size ait değilse kaynağını yazın. Boş bırakılırsa kendi çekimimiz sayılır.
+   * ⚠️ Mülk sahibinin BEKLENTİSİ, bir değerleme değil. Rayiç ve mahalle verisiyle karşılaştırılacak bir girdi.
    */
-  kaynak?: string | null;
+  fiyatBeklentisi?: number | null;
+  brutM2?: number | null;
+  netM2?: number | null;
+  odaSayisi?: ('1+0' | '1+1' | '2+1' | '3+1' | '4+1' | '5+1') | null;
+  bulunduguKat?: string | null;
+  binaYasi?: number | null;
+  aciklama?: string | null;
+  fotograflar?: {
+    docs?: (number | BasvuruGorselleri)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  adSoyad: string;
+  telefon?: string | null;
+  eposta?: string | null;
   /**
-   * Boyut bütçesi buna göre değerlendirilir. Hero görseli sayfanın en büyük öğesidir ve açılış hızını doğrudan belirler.
+   * ⚠️ Yalnızca YÖNETİCİ görür. Danışmana kapalı: yetki sözleşmesi imzalanmadan önce kapı numarası gerekmiyor.
    */
-  kullanim?: ('belirsiz' | 'hero' | 'kart') | null;
-  tahminiKartBayt?: number | null;
-  tahminiMobilBayt?: number | null;
-  tahminiMasaustuBayt?: number | null;
-  bulanikVeri?: string | null;
+  acikAdres?: string | null;
+  /**
+   * Onay olmadan kayıt oluşturulamaz.
+   */
+  kvkkOnay: boolean;
+  kvkkOnayTarihi?: string | null;
+  /**
+   * Bu tarihten sonra kayıt otomatik silinir (`kvkk-sil` bakım görevi). Fotoğraflar da birlikte gider.
+   */
+  saklamaBitis?: string | null;
+  /**
+   * Ayrı bir onaydır. İşaretli değilse bu kişiye bülten/kampanya gönderilemez.
+   */
+  pazarlamaOnayi?: boolean | null;
+  gonderildigiSayfa?: string | null;
+  notlar?:
+    | {
+        tarih?: string | null;
+        metin: string;
+        id?: string | null;
+      }[]
+    | null;
   updatedAt: string;
   createdAt: string;
-  url?: string | null;
-  thumbnailURL?: string | null;
-  filename?: string | null;
-  mimeType?: string | null;
-  filesize?: number | null;
-  width?: number | null;
-  height?: number | null;
-  focalX?: number | null;
-  focalY?: number | null;
-  sizes?: {
-    kucuk?: {
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-      mimeType?: string | null;
-      filesize?: number | null;
-      filename?: string | null;
-    };
-    orta?: {
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-      mimeType?: string | null;
-      filesize?: number | null;
-      filename?: string | null;
-    };
-    buyuk?: {
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-      mimeType?: string | null;
-      filesize?: number | null;
-      filename?: string | null;
-    };
-    paylasim?: {
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-      mimeType?: string | null;
-      filesize?: number | null;
-      filename?: string | null;
-    };
-  };
 }
 /**
  * Mahalle mini-portalları. Her mahalle sayfası ayrı bir SEO varlığıdır.
@@ -871,6 +845,150 @@ export interface Mahalleler {
   };
   updatedAt: string;
   createdAt: string;
+}
+/**
+ * Site görselleri. Video yüklenmez — videolar CDN üzerinden yayınlanır.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "medya".
+ */
+export interface Medya {
+  id: number;
+  /**
+   * Görselde ne olduğunu bir cümleyle yaz. Ekran okuyucu kullananlar ve görsel yüklenmediğinde herkes bunu görür. Örn: "Muhittin Mahallesi'nde 3+1 dairenin salonu". ⚠️ Boş bırakırsanız dosya adından geçici bir metin üretilir ve görsel "alt metni eksik" olarak işaretlenir — sonra toplu olarak düzeltebilirsiniz.
+   */
+  alt?: string | null;
+  /**
+   * İşaretliyse bu görselin alt metni insan eliyle yazılmadı. Ekran okuyucu için yeterli değil; fırsat bulunca düzeltin.
+   */
+  altOtomatik?: boolean | null;
+  /**
+   * Görsel size ait değilse kaynağını yazın. Boş bırakılırsa kendi çekimimiz sayılır.
+   */
+  kaynak?: string | null;
+  /**
+   * Boyut bütçesi buna göre değerlendirilir. Hero görseli sayfanın en büyük öğesidir ve açılış hızını doğrudan belirler.
+   */
+  kullanim?: ('belirsiz' | 'hero' | 'kart') | null;
+  tahminiKartBayt?: number | null;
+  tahminiMobilBayt?: number | null;
+  tahminiMasaustuBayt?: number | null;
+  bulanikVeri?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+  sizes?: {
+    kucuk?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    orta?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    buyuk?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    paylasim?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+  };
+}
+/**
+ * ⚠️ KARANTİNA. Mülk sahibinin gönderdiği fotoğraflar. Siteye ÇIKMAZ; yönetici onaylayınca görsel kütüphanesine kopyalanır. EXIF (GPS dâhil) yükleme anında temizlenmiştir.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "basvuru-gorselleri".
+ */
+export interface BasvuruGorselleri {
+  id: number;
+  /**
+   * Fotoğrafın ait olduğu başvuru. Bağsız fotoğraf kaydı oluşmaz.
+   */
+  basvuru: number | PortfoyBasvurulari;
+  durum: 'karantina' | 'kutuphaneye_alindi' | 'reddedildi';
+  /**
+   * Onaylandığında oluşan `medya` kaydı. ⚠️ Karantina kaydı SİLİNMİYOR: hangi fotoğrafın mülk sahibinden geldiği, ilan yayınlandıktan sonra da izlenebilir kalmalı.
+   */
+  kutuphaneGorseli?: (number | null) | Medya;
+  /**
+   * ⚠️ Yalnızca panelde görünür; dosya diskte rastgele bir adla duruyor. Mülk sahibi "mutfak.jpg gönderdim" dediğinde eşleştirebilmek için saklanıyor.
+   */
+  gonderilenAd?: string | null;
+  /**
+   * Yeniden kodlama ve temizlik özeti. "EXIF/XMP/IPTC temizlendi" ibaresi, GPS verisinin bu dosyada bulunduğunu ve atıldığını gösterir.
+   */
+  islemNotu?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+  sizes?: {};
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "kullanicilar".
+ */
+export interface Kullanicilar {
+  id: number;
+  adSoyad: string;
+  /**
+   * Yönetici her şeye erişir. Danışman günlük portföy ve talep işini yapar; ayarlara, hukuki metinlere, vergi oranlarına dokunamaz ve kayıt silemez. Bu alanı yalnızca yönetici değiştirebilir.
+   */
+  rol?: ('yonetici' | 'danisman') | null;
+  telefon?: string | null;
+  fotograf?: (number | null) | Medya;
+  updatedAt: string;
+  createdAt: string;
+  email: string;
+  resetPasswordToken?: string | null;
+  resetPasswordExpiration?: string | null;
+  salt?: string | null;
+  hash?: string | null;
+  loginAttempts?: number | null;
+  lockUntil?: string | null;
+  sessions?:
+    | {
+        id: string;
+        createdAt?: string | null;
+        expiresAt: string;
+      }[]
+    | null;
+  password?: string | null;
+  collection: 'kullanicilar';
 }
 /**
  * Haritadaki katmanlar ve mesafe hesapları bu kayıtlardan beslenir. Konum girilmemiş kayıtlar haritada gösterilmez.
@@ -1353,6 +1471,14 @@ export interface PayloadLockedDocument {
         value: number | Degerlemeler;
       } | null)
     | ({
+        relationTo: 'portfoy-basvurulari';
+        value: number | PortfoyBasvurulari;
+      } | null)
+    | ({
+        relationTo: 'basvuru-gorselleri';
+        value: number | BasvuruGorselleri;
+      } | null)
+    | ({
         relationTo: 'gozlemler';
         value: number | Gozlemler;
       } | null)
@@ -1554,6 +1680,7 @@ export interface GozlemGunlukSelect<T extends boolean = true> {
  * via the `definition` "ilanlar_select".
  */
 export interface IlanlarSelect<T extends boolean = true> {
+  kaynakBasvuru?: T;
   durum?: T;
   slug?: T;
   danisman?: T;
@@ -1802,6 +1929,69 @@ export interface DegerlemelerSelect<T extends boolean = true> {
   saklamaBitis?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "portfoy-basvurulari_select".
+ */
+export interface PortfoyBasvurulariSelect<T extends boolean = true> {
+  durum?: T;
+  olusanIlan?: T;
+  ozet?: T;
+  islemTuru?: T;
+  portfoyTuru?: T;
+  mahalle?: T;
+  mahalleDisi?: T;
+  baslik?: T;
+  fiyatBeklentisi?: T;
+  brutM2?: T;
+  netM2?: T;
+  odaSayisi?: T;
+  bulunduguKat?: T;
+  binaYasi?: T;
+  aciklama?: T;
+  fotograflar?: T;
+  adSoyad?: T;
+  telefon?: T;
+  eposta?: T;
+  acikAdres?: T;
+  kvkkOnay?: T;
+  kvkkOnayTarihi?: T;
+  saklamaBitis?: T;
+  pazarlamaOnayi?: T;
+  gonderildigiSayfa?: T;
+  notlar?:
+    | T
+    | {
+        tarih?: T;
+        metin?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "basvuru-gorselleri_select".
+ */
+export interface BasvuruGorselleriSelect<T extends boolean = true> {
+  basvuru?: T;
+  durum?: T;
+  kutuphaneGorseli?: T;
+  gonderilenAd?: T;
+  islemNotu?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
+  sizes?: T | {};
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2076,6 +2266,10 @@ export interface KurumsalBilgiler {
    */
   whatsapp?: string | null;
   calismaSaatleri?: string | null;
+  /**
+   * Portföy başvurusu onay ekranında görünür. Örn: "Genellikle 1 iş günü içinde". ⚠️ BOŞ BIRAKIRSANIZ hiçbir süre vaadi gösterilmez — tutamayacağınız bir süre yazmaktan iyidir.
+   */
+  basvuruYanitSuresi?: string | null;
   sosyalMedya?:
     | {
         platform: 'instagram' | 'youtube' | 'facebook' | 'linkedin' | 'x';
@@ -2583,6 +2777,10 @@ export interface MarkaGorunum {
 export interface SiteBolumleri {
   id: number;
   /**
+   * Mülk sahibinin taşınmazını portföye sunduğu başvuru formu. ⚠️ Kapatırsanız mülk sahibi için siteye giriş kapısı kalmaz; başvuruya bakamayacağınız dönemde kapatmak, cevapsız başvuru biriktirmekten iyidir.
+   */
+  portfoye_ekle?: boolean | null;
+  /**
    * Ekibe katılmak isteyen danışmanların başvuru sayfası.
    */
   danisman_ol?: boolean | null;
@@ -2997,6 +3195,7 @@ export interface KurumsalBilgilerSelect<T extends boolean = true> {
   eposta?: T;
   whatsapp?: T;
   calismaSaatleri?: T;
+  basvuruYanitSuresi?: T;
   sosyalMedya?:
     | T
     | {
@@ -3199,6 +3398,7 @@ export interface MarkaGorunumSelect<T extends boolean = true> {
  * via the `definition` "site-bolumleri_select".
  */
 export interface SiteBolumleriSelect<T extends boolean = true> {
+  portfoye_ekle?: T;
   danisman_ol?: T;
   harita?: T;
   ticari?: T;

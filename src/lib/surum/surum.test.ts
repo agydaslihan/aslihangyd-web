@@ -163,6 +163,7 @@ const TEMEL: BildirimGirdisi = {
   yetkiBelgesiVar: true,
   onayBekleyenIlan: 0,
   altMetniEksikGorsel: 0,
+  yeniPortfoyBasvurusu: 0,
   eksikAyarlar: [],
   eskiAdliAyarlar: [],
   siteAdresindePortVar: false,

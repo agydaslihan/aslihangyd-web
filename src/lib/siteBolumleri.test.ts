@@ -12,6 +12,7 @@ import {
 describe('bölüm tanımları', () => {
   it('tanımlı bölümler ve sıraları', () => {
     expect(BOLUMLER.map((b) => b.anahtar)).toEqual([
+      'portfoye_ekle',
       'danisman_ol',
       'harita',
       'ticari',
@@ -31,6 +32,12 @@ describe('bölüm tanımları', () => {
    *
    * ⚠️ Liste bilinçli olarak açıkça yazılıyor; "kapalı olanları atla"
    * demek, yeni bir bölümün yanlışlıkla kapalı doğmasını gizlerdi.
+   *
+   * ⚠️ `portfoye_ekle` BU LİSTEDE YOK ve olmaması bilinçli: portföy
+   * edinme motorunun kendisi. Kapalıyken mülk sahibi için siteye hiçbir
+   * giriş kapısı kalmıyor; `danisman_ol` ise bir ihtiyaç doğduğunda
+   * açılıyor. Kapatma gerekçesi İŞLETME (başvuruya bakılamayacak dönem),
+   * yayın değil.
    *
    * · `danisman_ol`   — şartname gereği (henüz danışman alımı yok)
    * · `ai_arama`      — KVKK: aydınlatma metni avukattan gelmeden açılmaz

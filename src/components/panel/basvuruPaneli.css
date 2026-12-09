@@ -1,0 +1,151 @@
+/*
+ * Portföy başvurusu panel bileşenleri.
+ *
+ * ⚠️ HAM HEX YOK; renkler Payload'ın değişkenlerinden ve metin renkleri
+ * `--panel-metin-*` jetonlarından (`lib/tasarim/panelKontrast.test.ts`
+ * bütün panel CSS'ini iki temada ölçüyor).
+ */
+
+.basvuru-fotograflar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.basvuru-uyari {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  color: var(--theme-text);
+  background: var(--theme-elevation-50);
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: 6px;
+}
+
+.basvuru-bos {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--panel-metin-soluk);
+}
+
+.basvuru-izgara {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+}
+
+.basvuru-kart {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.65rem;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: 6px;
+  background: var(--theme-elevation-50);
+}
+
+.basvuru-kart img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 4px;
+  background: var(--theme-elevation-100);
+}
+
+.basvuru-kart-ad {
+  font-size: 0.75rem;
+  color: var(--theme-elevation-600);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.basvuru-kart-not {
+  margin: 0;
+  font-size: 0.7rem;
+  line-height: 1.45;
+  color: var(--panel-metin-soluk);
+}
+
+.basvuru-rozet {
+  align-self: flex-start;
+  font-size: 0.68rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  color: var(--theme-elevation-600);
+}
+
+.basvuru-rozet.onayli {
+  color: var(--theme-success-600);
+}
+
+.basvuru-rozet.red {
+  color: var(--panel-metin-hata);
+}
+
+.basvuru-dugmeler {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.basvuru-dugme {
+  flex: 1 1 auto;
+  min-height: 2.25rem;
+  padding-inline: 0.6rem;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--theme-text);
+  background: var(--theme-elevation-0);
+  border: 1px solid var(--theme-elevation-200);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.basvuru-dugme:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ── İlana dönüştür ──────────────────────────────────────────────────── */
+
+.basvuru-donustur {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.basvuru-donustur-dugme {
+  width: 100%;
+  min-height: 2.75rem;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--theme-elevation-0);
+  background: var(--theme-elevation-800);
+  border: 1px solid transparent;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.basvuru-donustur-dugme:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.basvuru-sonuc {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--theme-text);
+}
+
+.basvuru-sonuc.hata {
+  color: var(--panel-metin-hata);
+}
